@@ -108,6 +108,11 @@ Optional:
         - ssl_protocol (optional, block):
             - operator (required)
             - values (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -244,6 +249,413 @@ EOT
         values   = set(string)
       })))
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.behaviour_on_match == null || (contains(["Continue", "Stop"], v.behaviour_on_match))
+      )
+    ])
+    error_message = "must be one of: Continue, Stop"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.order >= 0
+      )
+    ])
+    error_message = "must be at least 0"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_redirect == null || (contains(["Found", "Moved", "PermanentRedirect", "TemporaryRedirect"], v.actions.url_redirect.redirect_type))
+      )
+    ])
+    error_message = "must be one of: Found, Moved, PermanentRedirect, TemporaryRedirect"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_redirect == null || (v.actions.url_redirect.redirect_protocol == null || (contains(["Http", "Https", "MatchRequest"], v.actions.url_redirect.redirect_protocol)))
+      )
+    ])
+    error_message = "must be one of: Http, Https, MatchRequest"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_redirect == null || (v.actions.url_redirect.destination_path == null || (anytrue([for p in ["/"] : startswith(v.actions.url_redirect.destination_path, p)])))
+      )
+    ])
+    error_message = "must start with one of the allowed prefixes"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_redirect == null || (v.actions.url_redirect.destination_host_name == null || (length(v.actions.url_redirect.destination_host_name) >= 1 && length(v.actions.url_redirect.destination_host_name) <= 2048))
+      )
+    ])
+    error_message = "must be between 1 and 2048 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_redirect == null || (v.actions.url_redirect.query_string == null || ((length(v.actions.url_redirect.query_string) > 0) && (!can(regex("^\\?", v.actions.url_redirect.query_string))) && (length(v.actions.url_redirect.query_string) >= 1 && length(v.actions.url_redirect.query_string) <= 2048)))
+      )
+    ])
+    error_message = "all of: must not be empty; must not start with the '?' character, it will be automatically added by Frontdoor; must be between 1 and 2048 characters"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_redirect == null || (v.actions.url_redirect.destination_fragment == null || ((length(v.actions.url_redirect.destination_fragment) >= 1 && length(v.actions.url_redirect.destination_fragment) <= 1024)))
+      )
+    ])
+    error_message = "all of: must be between 1 and 1024 characters (1 further check(s) enforced by the provider, not mirrored here)"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_rewrite == null || (anytrue([for p in ["/"] : startswith(v.actions.url_rewrite.source_pattern, p)]))
+      )
+    ])
+    error_message = "must start with one of the allowed prefixes"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.url_rewrite == null || (anytrue([for p in ["/"] : startswith(v.actions.url_rewrite.destination_path, p)]))
+      )
+    ])
+    error_message = "must start with one of the allowed prefixes"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.modify_request_header == null || alltrue([for item in v.actions.modify_request_header : (contains(["Append", "Delete", "Overwrite"], item.operator))])
+      )
+    ])
+    error_message = "must be one of: Append, Delete, Overwrite"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.modify_request_header == null || alltrue([for item in v.actions.modify_request_header : (length(item.header_name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.modify_request_header == null || alltrue([for item in v.actions.modify_request_header : (item.header_value == null || (length(item.header_value) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.modify_response_header == null || alltrue([for item in v.actions.modify_response_header : (contains(["Append", "Delete", "Overwrite"], item.operator))])
+      )
+    ])
+    error_message = "must be one of: Append, Delete, Overwrite"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.modify_response_header == null || alltrue([for item in v.actions.modify_response_header : (length(item.header_name) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.modify_response_header == null || alltrue([for item in v.actions.modify_response_header : (item.header_value == null || (length(item.header_value) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.route_configuration_override == null || (v.actions.route_configuration_override.origin_group == null || (contains(["HttpOnly", "HttpsOnly", "MatchRequest"], v.actions.route_configuration_override.origin_group.forwarding_protocol)))
+      )
+    ])
+    error_message = "must be one of: HttpOnly, HttpsOnly, MatchRequest"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.route_configuration_override == null || (contains(["HonorOrigin", "OverrideAlways", "OverrideIfOriginMissing", "Disabled"], v.actions.route_configuration_override.caching.behaviour))
+      )
+    ])
+    error_message = "must be one of: HonorOrigin, OverrideAlways, OverrideIfOriginMissing, Disabled"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.actions.route_configuration_override == null || (v.actions.route_configuration_override.caching.query_string_behaviour == null || (contains(["IgnoreQueryString", "IgnoreSpecifiedQueryStrings", "IncludeSpecifiedQueryStrings", "UseQueryString"], v.actions.route_configuration_override.caching.query_string_behaviour)))
+      )
+    ])
+    error_message = "must be one of: IgnoreQueryString, IgnoreSpecifiedQueryStrings, IncludeSpecifiedQueryStrings, UseQueryString"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.remote_address == null || alltrue([for item in v.conditions.remote_address : (alltrue([for x in item.values : length(x) > 0]))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_method == null || alltrue([for item in v.conditions.request_method : (alltrue([for x in item.values : contains(["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT", "TRACE"], x)]))]))
+      )
+    ])
+    error_message = "must be one of: DELETE, GET, HEAD, OPTIONS, POST, PUT, TRACE"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.query_string == null || alltrue([for item in v.conditions.query_string : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.query_string == null || alltrue([for item in v.conditions.query_string : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.post_argument == null || alltrue([for item in v.conditions.post_argument : (length(item.name) > 0)]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.post_argument == null || alltrue([for item in v.conditions.post_argument : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.post_argument == null || alltrue([for item in v.conditions.post_argument : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_url == null || alltrue([for item in v.conditions.request_url : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_url == null || alltrue([for item in v.conditions.request_url : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_header == null || alltrue([for item in v.conditions.request_header : (length(item.name) > 0)]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_header == null || alltrue([for item in v.conditions.request_header : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_header == null || alltrue([for item in v.conditions.request_header : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_body == null || alltrue([for item in v.conditions.request_body : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_body == null || alltrue([for item in v.conditions.request_body : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_scheme == null || alltrue([for item in v.conditions.request_scheme : (alltrue([for x in item.values : contains(["HTTP", "HTTPS"], x)]))]))
+      )
+    ])
+    error_message = "must be one of: HTTP, HTTPS"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_path == null || alltrue([for item in v.conditions.request_path : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_path == null || alltrue([for item in v.conditions.request_path : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_file_extension == null || alltrue([for item in v.conditions.request_file_extension : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_file_extension == null || alltrue([for item in v.conditions.request_file_extension : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_filename == null || alltrue([for item in v.conditions.request_filename : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_filename == null || alltrue([for item in v.conditions.request_filename : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.http_version == null || alltrue([for item in v.conditions.http_version : (alltrue([for x in item.values : contains(["2.0", "1.1", "1.0", "0.9"], x)]))]))
+      )
+    ])
+    error_message = "must be one of: 2.0, 1.1, 1.0, 0.9"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_cookies == null || alltrue([for item in v.conditions.request_cookies : (length(item.name) > 0)]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_cookies == null || alltrue([for item in v.conditions.request_cookies : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.request_cookies == null || alltrue([for item in v.conditions.request_cookies : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.device_type == null || alltrue([for item in v.conditions.device_type : (alltrue([for x in item.values : contains(["Desktop", "Mobile"], x)]))]))
+      )
+    ])
+    error_message = "must be one of: Desktop, Mobile"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.client_port == null || alltrue([for item in v.conditions.client_port : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.server_port == null || alltrue([for item in v.conditions.server_port : (item.values == null || (alltrue([for x in item.values : contains(["80", "443"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: 80, 443"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.host_name == null || alltrue([for item in v.conditions.host_name : (item.values == null || (alltrue([for x in item.values : length(x) > 0])))]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.host_name == null || alltrue([for item in v.conditions.host_name : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
+      )
+    ])
+    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
+        v.conditions == null || (v.conditions.ssl_protocol == null || alltrue([for item in v.conditions.ssl_protocol : (alltrue([for x in item.values : contains(["TLSv1", "TLSv1.1", "TLSv1.2"], x)]))]))
+      )
+    ])
+    error_message = "must be one of: TLSv1, TLSv1.1, TLSv1.2"
+  }
+  # Note: 27 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
