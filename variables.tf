@@ -259,10 +259,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cdn_frontdoor_rules : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.cdn_frontdoor_rule_set_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
         v.behaviour_on_match == null || (contains(["Continue", "Stop"], v.behaviour_on_match))
       )
     ])
-    error_message = "must be one of: Continue, Stop"
+    error_message = "must be one of: \"Continue\", \"Stop\""
   }
   validation {
     condition = alltrue([
@@ -278,7 +286,7 @@ EOT
         v.actions.url_redirect == null || (contains(["Found", "Moved", "PermanentRedirect", "TemporaryRedirect"], v.actions.url_redirect.redirect_type))
       )
     ])
-    error_message = "must be one of: Found, Moved, PermanentRedirect, TemporaryRedirect"
+    error_message = "must be one of: \"Found\", \"Moved\", \"PermanentRedirect\", \"TemporaryRedirect\""
   }
   validation {
     condition = alltrue([
@@ -286,7 +294,7 @@ EOT
         v.actions.url_redirect == null || (v.actions.url_redirect.redirect_protocol == null || (contains(["Http", "Https", "MatchRequest"], v.actions.url_redirect.redirect_protocol)))
       )
     ])
-    error_message = "must be one of: Http, Https, MatchRequest"
+    error_message = "must be one of: \"Http\", \"Https\", \"MatchRequest\""
   }
   validation {
     condition = alltrue([
@@ -342,7 +350,7 @@ EOT
         v.actions.modify_request_header == null || alltrue([for item in v.actions.modify_request_header : (contains(["Append", "Delete", "Overwrite"], item.operator))])
       )
     ])
-    error_message = "must be one of: Append, Delete, Overwrite"
+    error_message = "must be one of: \"Append\", \"Delete\", \"Overwrite\""
   }
   validation {
     condition = alltrue([
@@ -366,7 +374,7 @@ EOT
         v.actions.modify_response_header == null || alltrue([for item in v.actions.modify_response_header : (contains(["Append", "Delete", "Overwrite"], item.operator))])
       )
     ])
-    error_message = "must be one of: Append, Delete, Overwrite"
+    error_message = "must be one of: \"Append\", \"Delete\", \"Overwrite\""
   }
   validation {
     condition = alltrue([
@@ -387,10 +395,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cdn_frontdoor_rules : (
+        v.actions.route_configuration_override == null || (v.actions.route_configuration_override.origin_group == null || (can(regex("^(/[^/]+/[^/]+)+$", v.actions.route_configuration_override.origin_group.cdn_frontdoor_origin_group_id))))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
         v.actions.route_configuration_override == null || (v.actions.route_configuration_override.origin_group == null || (contains(["HttpOnly", "HttpsOnly", "MatchRequest"], v.actions.route_configuration_override.origin_group.forwarding_protocol)))
       )
     ])
-    error_message = "must be one of: HttpOnly, HttpsOnly, MatchRequest"
+    error_message = "must be one of: \"HttpOnly\", \"HttpsOnly\", \"MatchRequest\""
   }
   validation {
     condition = alltrue([
@@ -398,7 +414,7 @@ EOT
         v.actions.route_configuration_override == null || (contains(["HonorOrigin", "OverrideAlways", "OverrideIfOriginMissing", "Disabled"], v.actions.route_configuration_override.caching.behaviour))
       )
     ])
-    error_message = "must be one of: HonorOrigin, OverrideAlways, OverrideIfOriginMissing, Disabled"
+    error_message = "must be one of: \"HonorOrigin\", \"OverrideAlways\", \"OverrideIfOriginMissing\", \"Disabled\""
   }
   validation {
     condition = alltrue([
@@ -406,7 +422,7 @@ EOT
         v.actions.route_configuration_override == null || (v.actions.route_configuration_override.caching.query_string_behaviour == null || (contains(["IgnoreQueryString", "IgnoreSpecifiedQueryStrings", "IncludeSpecifiedQueryStrings", "UseQueryString"], v.actions.route_configuration_override.caching.query_string_behaviour)))
       )
     ])
-    error_message = "must be one of: IgnoreQueryString, IgnoreSpecifiedQueryStrings, IncludeSpecifiedQueryStrings, UseQueryString"
+    error_message = "must be one of: \"IgnoreQueryString\", \"IgnoreSpecifiedQueryStrings\", \"IncludeSpecifiedQueryStrings\", \"UseQueryString\""
   }
   validation {
     condition = alltrue([
@@ -422,7 +438,7 @@ EOT
         v.conditions == null || (v.conditions.request_method == null || alltrue([for item in v.conditions.request_method : (alltrue([for x in item.values : contains(["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT", "TRACE"], x)]))]))
       )
     ])
-    error_message = "must be one of: DELETE, GET, HEAD, OPTIONS, POST, PUT, TRACE"
+    error_message = "must be one of: \"DELETE\", \"GET\", \"HEAD\", \"OPTIONS\", \"POST\", \"PUT\", \"TRACE\""
   }
   validation {
     condition = alltrue([
@@ -438,7 +454,7 @@ EOT
         v.conditions == null || (v.conditions.query_string == null || alltrue([for item in v.conditions.query_string : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -462,7 +478,7 @@ EOT
         v.conditions == null || (v.conditions.post_argument == null || alltrue([for item in v.conditions.post_argument : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -478,7 +494,7 @@ EOT
         v.conditions == null || (v.conditions.request_url == null || alltrue([for item in v.conditions.request_url : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -502,7 +518,7 @@ EOT
         v.conditions == null || (v.conditions.request_header == null || alltrue([for item in v.conditions.request_header : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -518,7 +534,7 @@ EOT
         v.conditions == null || (v.conditions.request_body == null || alltrue([for item in v.conditions.request_body : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -526,7 +542,7 @@ EOT
         v.conditions == null || (v.conditions.request_scheme == null || alltrue([for item in v.conditions.request_scheme : (alltrue([for x in item.values : contains(["HTTP", "HTTPS"], x)]))]))
       )
     ])
-    error_message = "must be one of: HTTP, HTTPS"
+    error_message = "must be one of: \"HTTP\", \"HTTPS\""
   }
   validation {
     condition = alltrue([
@@ -542,7 +558,7 @@ EOT
         v.conditions == null || (v.conditions.request_path == null || alltrue([for item in v.conditions.request_path : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -558,7 +574,7 @@ EOT
         v.conditions == null || (v.conditions.request_file_extension == null || alltrue([for item in v.conditions.request_file_extension : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -574,7 +590,7 @@ EOT
         v.conditions == null || (v.conditions.request_filename == null || alltrue([for item in v.conditions.request_filename : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -582,7 +598,7 @@ EOT
         v.conditions == null || (v.conditions.http_version == null || alltrue([for item in v.conditions.http_version : (alltrue([for x in item.values : contains(["2.0", "1.1", "1.0", "0.9"], x)]))]))
       )
     ])
-    error_message = "must be one of: 2.0, 1.1, 1.0, 0.9"
+    error_message = "must be one of: \"2.0\", \"1.1\", \"1.0\", \"0.9\""
   }
   validation {
     condition = alltrue([
@@ -606,7 +622,7 @@ EOT
         v.conditions == null || (v.conditions.request_cookies == null || alltrue([for item in v.conditions.request_cookies : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -614,7 +630,7 @@ EOT
         v.conditions == null || (v.conditions.device_type == null || alltrue([for item in v.conditions.device_type : (alltrue([for x in item.values : contains(["Desktop", "Mobile"], x)]))]))
       )
     ])
-    error_message = "must be one of: Desktop, Mobile"
+    error_message = "must be one of: \"Desktop\", \"Mobile\""
   }
   validation {
     condition = alltrue([
@@ -630,7 +646,7 @@ EOT
         v.conditions == null || (v.conditions.server_port == null || alltrue([for item in v.conditions.server_port : (item.values == null || (alltrue([for x in item.values : contains(["80", "443"], x)])))]))
       )
     ])
-    error_message = "must be one of: 80, 443"
+    error_message = "must be one of: \"80\", \"443\""
   }
   validation {
     condition = alltrue([
@@ -646,7 +662,7 @@ EOT
         v.conditions == null || (v.conditions.host_name == null || alltrue([for item in v.conditions.host_name : (item.transforms == null || (alltrue([for x in item.transforms : contains(["Lowercase", "RemoveNulls", "Trim", "UrlDecode", "UrlEncode", "Uppercase"], x)])))]))
       )
     ])
-    error_message = "must be one of: Lowercase, RemoveNulls, Trim, UrlDecode, UrlEncode, Uppercase"
+    error_message = "must be one of: \"Lowercase\", \"RemoveNulls\", \"Trim\", \"UrlDecode\", \"UrlEncode\", \"Uppercase\""
   }
   validation {
     condition = alltrue([
@@ -654,8 +670,8 @@ EOT
         v.conditions == null || (v.conditions.ssl_protocol == null || alltrue([for item in v.conditions.ssl_protocol : (alltrue([for x in item.values : contains(["TLSv1", "TLSv1.1", "TLSv1.2"], x)]))]))
       )
     ])
-    error_message = "must be one of: TLSv1, TLSv1.1, TLSv1.2"
+    error_message = "must be one of: \"TLSv1\", \"TLSv1.1\", \"TLSv1.2\""
   }
-  # Note: 27 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 23 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
