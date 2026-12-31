@@ -259,6 +259,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.cdn_frontdoor_rules : (
+        can(regex("^[a-zA-Z][\\da-zA-Z]{0,259}$", v.name))
+      )
+    ])
+    error_message = "must be between 1 and 260 characters in length, begin with a letter and may contain only letters and numbers"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.cdn_frontdoor_rules : (
         can(regex("^(/[^/]+/[^/]+)+$", v.cdn_frontdoor_rule_set_id))
       )
     ])
@@ -672,6 +680,6 @@ EOT
     ])
     error_message = "must be one of: \"TLSv1\", \"TLSv1.1\", \"TLSv1.2\""
   }
-  # Note: 23 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 21 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
